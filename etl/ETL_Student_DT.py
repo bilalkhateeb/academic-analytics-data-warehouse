@@ -1,73 +1,66 @@
-#ETLStudent_DT
+# Build Student_DT from the cleaned enrollment files.
 
 import os
 import pandas as pd
 
-# Setup
+# File paths
 base_dir = os.path.dirname(os.path.abspath(__file__))
 
-# Paths
 tri_file = os.path.join(base_dir, "iscritti-triennale-informatica-openrefine.xlsx")
 mag_file = os.path.join(base_dir, "iscritti-magistrale-informatica-openrefine.xlsx")
-hs_file  = os.path.join(base_dir, "High_School_DT.csv")  # Contains HighSchoolKey
-# The user wants: StudentKey => PROGRESSIVO, HighSchoolKey => from HS table, Gender => GENERE, Nationality => STATO_DIPLOMA
+hs_file  = os.path.join(base_dir, "High_School_DT.csv")
 
-# Load the Excel
+# Load the cleaned enrollment files.
 df_tri = pd.read_excel(tri_file, dtype=str, skiprows=[1])
 df_mag = pd.read_excel(mag_file, dtype=str, skiprows=[1])
 
-# Merge them
+# Combine bachelor and master students.
 df_tri["source"] = "triennale"
 df_mag["source"] = "magistrale"
 df_all = pd.concat([df_tri, df_mag], ignore_index=True)
 
-# Clean up columns
+# Keep the student fields needed for the dimension and high-school join.
 needed = [
     "PROGRESSIVO",
     "GENERE",
     "STATO_DIPLOMA",
-    "TIPO_ISTITUTO",      # for HighSchoolKey join
+    "TIPO_ISTITUTO",
     "MEDIA_DIPLOMA",
     "BASE_DIPLOMA",
-    # DIPLOMA_LODE is present but NOT used for the join
     "DIPLOMA_LODE"
 ]
 df_stud = df_all[needed].fillna("")
 
-# Load High_School_DT
+# Load the high-school dimension.
 df_hs = pd.read_csv(hs_file, dtype=str).fillna("")
 
-# Our High_School_DT presumably has:
-#  HsDiplomaYearKey, LocationKey, HighSchoolType, DiplomaGrade, DiplomaBaseGrade, DiplomaLode, HighSchoolKey
-
-# We'll match only on [HighSchoolType, DiplomaGrade, DiplomaBaseGrade]
-# ignoring DiplomaLode for the join
+# Match students to High_School_DT using the diploma fields available in both tables.
 join_cols_student = {
     "TIPO_ISTITUTO": "HighSchoolType",
     "MEDIA_DIPLOMA": "DiplomaGrade",
     "BASE_DIPLOMA": "DiplomaBaseGrade"
 }
 
-# Rename the columns in df_stud to match those in High_School_DT
+# Rename student columns so they match High_School_DT before joining.
 df_stud_ren = df_stud.rename(columns=join_cols_student)
 
-# We'll do the join on these 3 fields
+# Join columns used to find the high-school key.
 merge_cols = ["HighSchoolType", "DiplomaGrade", "DiplomaBaseGrade"]
 
-# Merge
+# Attach HighSchoolKey to each student.
 df_merged = pd.merge(
     df_stud_ren,
-    df_hs[merge_cols + ["HighSchoolKey"]],  # only keep the needed columns from HS
+    df_hs[merge_cols + ["HighSchoolKey"]],
     on=merge_cols,
-    how="left"  # left means we keep the student row even if no match in HS
+    how="left"
 )
 
-# Now build the final Student_DT
+# Select the final student dimension columns.
 df_student = df_merged[[
-    "PROGRESSIVO",       # => StudentKey
+    "PROGRESSIVO",
     "HighSchoolKey",
-    "GENERE",            # => Gender
-    "STATO_DIPLOMA"      # => Nationality
+    "GENERE",
+    "STATO_DIPLOMA"
 ]].copy()
 
 df_student.rename(columns={
@@ -76,10 +69,10 @@ df_student.rename(columns={
     "STATO_DIPLOMA": "Nationality"
 }, inplace=True)
 
-# If you only want unique StudentKey rows
+# Keep one row per student.
 df_student.drop_duplicates(subset=["StudentKey"], inplace=True)
 
-# Export
+# Save the student dimension.
 out_path = os.path.join(base_dir, "Student_DT.csv")
 df_student.to_csv(out_path, index=False)
 
