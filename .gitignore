@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Office temp lock files
+~$*
+
+# Staged ETL inputs (copied next to scripts when running locally)
+etl/*.xlsx
+etl/*.csv
+
+# ── Optional: uncomment the line below to EXCLUDE all data from the repo ──
+# (use this if you want to keep the repository public but not publish the
+#  student-level records)
+# data/
