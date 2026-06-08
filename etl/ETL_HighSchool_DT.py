@@ -62,7 +62,8 @@ final_highschool.columns = [
 final_highschool["DiplomaLode"] = final_highschool["DiplomaLode"].fillna(0).astype(int)
 
 # Keep one row per high-school attribute combination.
-final_highschool = final_highschool.drop_duplicates()
+final_highschool = final_highschool.drop_duplicates().reset_index(drop=True)
+final_highschool.insert(0, "HighSchoolKey", range(1, len(final_highschool) + 1))
 
 # Save the high-school dimension.
 output_path = os.path.join(base_dir, "High_School_DT.csv")

@@ -19,7 +19,10 @@ Thumbs.db
 etl/*.xlsx
 etl/*.csv
 
-# ── Optional: uncomment the line below to EXCLUDE all data from the repo ──
+# Generated when rerunning the Python ETL locally
+data/etl_output/
+
+# Optional: uncomment the line below to EXCLUDE all data from the repo
 # (use this if you want to keep the repository public but not publish the
 #  student-level records)
-# data/
+data/
